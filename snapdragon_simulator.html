@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snapdragon Extreme Thermal & OC Simulator</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #131a26;
+    --panel-border: #233047;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #38bdf8;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --ok: #10b981;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+  }
+  .top-bar {
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    padding: 10px 14px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .credits { font-weight: 700; color: #fbbf24; font-size: 1rem; }
+  .btn-shop {
+    background: linear-gradient(135deg, #2563eb, #0ea5e9);
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .btn-shop:active { transform: scale(0.96); }
+
+  /* Phone Stage */
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 540px;
+    background: #070a10;
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    margin-bottom: 12px;
+    background-image: radial-gradient(#1b263b 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .phone-frame {
+    position: relative;
+    width: 168px;
+    height: 300px;
+    border: 4px solid #d4a32c;
+    border-radius: 24px;
+    background: #101722;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 0 25px rgba(0,0,0,0.7);
+    transition: box-shadow 0.3s, border-color 0.3s;
+  }
+  .phone-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    height: 95px;
+  }
+  .cameras {
+    width: 46px;
+    height: 88px;
+    background: #1c2536;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-around;
+    padding: 4px;
+    border: 1px solid #334155;
+  }
+  .cam-lens {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #090d16;
+    border: 2px solid #475569;
+  }
+  .pcb-area {
+    width: 90px;
+    height: 88px;
+    background: #0f3d2e;
+    border-radius: 8px;
+    border: 1px solid #10b981;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 4px;
+  }
+  .soc-chip {
+    width: 58px;
+    height: 48px;
+    background: #1e293b;
+    border: 2px solid #eab308;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #fde047;
+    z-index: 2;
+    transition: all 0.2s;
+  }
+  .soc-nm { font-size: 0.55rem; color: #38bdf8; margin-top: 2px; }
+
+  /* Battery */
+  .battery-wrap {
+    position: relative;
+    width: 100%;
+    height: 155px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .battery {
+    width: 112px;
+    height: 145px;
+    background: linear-gradient(145deg, #b45309, #78350f);
+    border: 2px solid #f59e0b;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.3s;
+    z-index: 2;
+  }
+  .bat-cap { font-size: 0.78rem; font-weight: 800; color: #fff; }
+  .bat-type { font-size: 0.65rem; color: #fde68a; }
+  .bat-swell { font-size: 0.75rem; font-weight: 800; color: #fca5a5; margin-top: 4px; }
+
+  /* Visual FX */
+  .cooler-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fan-blade {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    border: 3px dashed rgba(56, 189, 248, 0.75);
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+  .peltier-frost {
+    position: absolute;
+    inset: 8px;
+    border-radius: 18px;
+    box-shadow: inset 0 0 24px rgba(125, 211, 252, 0.75);
+    display: none;
+  }
+  .liquid-tubes {
+    position: absolute;
+    inset: -6px;
+    border: 3px solid #06b6d4;
+    border-radius: 28px;
+    box-shadow: 0 0 15px #06b6d4;
+    display: none;
+  }
+  .smoke-fx {
+    position: absolute;
+    top: 35%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2.2rem;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 6;
+    transition: opacity 0.3s;
+  }
+  .warning-banner {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(220, 38, 38, 0.9);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 99px;
+    display: none;
+    z-index: 8;
+    animation: pulse 0.6s infinite alternate;
+  }
+  @keyframes spin { 100% { transform: rotate(360deg); } }
+  @keyframes pulse { from { opacity: 0.6; } to { opacity: 1; } }
+
+  /* Telemetry Grid */
+  .metrics {
+    width: 100%;
+    max-width: 540px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+  }
+  .card-label { font-size: 0.68rem; color: var(--muted); }
+  .card-val { font-size: 1rem; font-weight: 800; margin-top: 2px; }
+
+  /* GHz Panel */
+  .ghz-panel {
+    width: 100%;
+    max-width: 540px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .ghz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .ghz-total { color: var(--accent); font-size: 1.05rem; }
+  .clusters {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    font-size: 0.75rem;
+  }
+  .cluster-box {
+    background: #0d131d;
+    border: 1px solid #1e293b;
+    border-radius: 8px;
+    padding: 6px;
+    text-align: center;
+  }
+  .cluster-val { font-weight: 800; color: #38bdf8; font-size: 0.88rem; }
+
+  /* Controls */
+  .controls {
+    width: 100%;
+    max-width: 540px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .slider-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    margin-bottom: 6px;
+  }
+  input[type=range] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn {
+    padding: 11px;
+    border-radius: 99px;
+    border: none;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: 0.15s;
+    user-select: none;
+  }
+  .btn-oc { background: #93c5fd; color: #0f172a; }
+  .btn-oc.active {
+    background: #ef4444;
+    color: #fff;
+    box-shadow: 0 0 14px rgba(239,68,68,0.6);
+  }
+  .btn-rma {
+    background: #1e293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+  }
+  .btn-rma:hover { background: #334155; }
+
+  /* Shop Modal */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 50;
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 520px;
+    max-height: 86vh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--panel-border);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab {
+    flex: 1;
+    padding: 7px;
+    background: #0d131d;
+    border: 1px solid #1e293b;
+    color: var(--muted);
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.78rem;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #08101c;
+    border-color: var(--accent);
+  }
+  .shop-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #0d131d;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .item-info h4 { margin: 0 0 3px 0; font-size: 0.88rem; }
+  .item-info p { margin: 0; font-size: 0.74rem; color: var(--muted); }
+  .buy-btn {
+    background: #10b981;
+    color: #052e16;
+    border: none;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.78rem;
+    cursor: pointer;
+    min-width: 82px;
+  }
+  .buy-btn.equipped { background: #38bdf8; color: #082f49; }
+  .buy-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div>
+      <div style="font-size:0.72rem;color:var(--muted)">CREDITI CALCOLO</div>
+      <div class="credits" id="creditsDisplay">0 CR</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-size:0.72rem;color:var(--muted)">PROCESSORE</div>
+      <div style="font-weight:800;font-size:0.85rem;color:var(--accent)" id="activeCpuName">Snapdragon 8 Gen 1</div>
+    </div>
+    <button class="btn-shop" onclick="toggleShop(true)">🛒 Negozio</button>
+  </div>
+
+  <div class="stage">
+    <div class="warning-banner" id="warnBanner">⚠️ THERMAL THROTTLING / CRITICAL</div>
+    <div class="phone-frame" id="phoneFrame">
+      <div class="peltier-frost" id="fxPeltier"></div>
+      <div class="liquid-tubes" id="fxLiquid"></div>
+      <div class="cooler-overlay"><div class="fan-blade" id="fxFan"></div></div>
+      <div class="smoke-fx" id="fxSmoke">💨🔥</div>
+
+      <div class="phone-top">
+        <div class="cameras">
+          <div class="cam-lens"></div>
+          <div class="cam-lens"></div>
+          <div class="cam-lens"></div>
+        </div>
+        <div class="pcb-area">
+          <div class="soc-chip" id="socVisual">
+            <span id="socShort">SD 8<br>Gen 1</span>
+            <span class="soc-nm" id="socNm">4nm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="battery-wrap">
+        <div class="battery" id="batteryVisual">
+          <div class="bat-cap" id="batCapText">5000 mAh</div>
+          <div class="bat-type">Li-Ion</div>
+          <div class="bat-swell" id="swellText">Swell 0%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="card">
+      <div class="card-label">SoC Temp</div>
+      <div class="card-val" id="socTemp">38.0 °C</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Battery</div>
+      <div class="card-val" id="batTemp">34.0 °C</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Frame</div>
+      <div class="card-val" id="frameTemp">31.0 °C</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Consumo</div>
+      <div class="card-val" id="wattVal">3.2 W</div>
+    </div>
+  </div>
+
+  <div class="ghz-panel">
+    <div class="ghz-header">
+      <span>Frequenze Attive (8 Core)</span>
+      <span class="ghz-total" id="totalGhz">13.80 GHz Totali</span>
+    </div>
+    <div class="clusters">
+      <div class="cluster-box">
+        <div id="c1Label" style="color:var(--muted)">1x Prime</div>
+        <div class="cluster-val" id="c1Val">2.25 GHz</div>
+      </div>
+      <div class="cluster-box">
+        <div id="c2Label" style="color:var(--muted)">3x Perf</div>
+        <div class="cluster-val" id="c2Val">1.88 GHz</div>
+      </div>
+      <div class="cluster-box">
+        <div id="c3Label" style="color:var(--muted)">4x Eff</div>
+        <div class="cluster-val" id="c3Val">1.48 GHz</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="slider-row">
+      <span id="sliderLabel">Snapdragon 8 Gen 1 voltage load</span>
+      <strong id="loadVal" style="color:var(--accent)">75%</strong>
+    </div>
+    <input type="range" id="loadSlider" min="10" max="100" value="75">
+    <div class="btn-row">
+      <button class="btn btn-oc" id="ocBtn"
+        onmousedown="setOC(true)" onmouseup="setOC(false)" onmouseleave="setOC(false)"
+        ontouchstart="setOC(true)" ontouchend="setOC(false)">
+        ⚡ Hold overclock
+      </button>
+      <button class="btn btn-rma" onclick="rmaReset()">RMA reset</button>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div class="modal" id="shopModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>🛒 Negozio Hardware & CPU</strong>
+        <button style="background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer" onclick="toggleShop(false)">✕</button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('cpus', this)">Processori</button>
+        <button class="tab" onclick="switchTab('coolers', this)">Raffreddamento</button>
+        <button class="tab" onclick="switchTab('upgrades', this)">HW & SW</button>
+      </div>
+      <div id="shopList"></div>
+    </div>
+  </div>
+
+<script>
+const CPUS = [
+  { id: 'gen1', name: 'Snapdragon 8 Gen 1', short: 'SD 8<br>Gen 1', nm: '4nm', cost: 0, eff: 1.0, mult: 1.0,
+    c: [{n:1, name:'Prime', max:3.00}, {n:3, name:'Perf', max:2.50}, {n:4, name:'Eff', max:1.80}] },
+  { id: 'gen2', name: 'Snapdragon 8 Gen 2', short: 'SD 8<br>Gen 2', nm: '4nm', cost: 150, eff: 0.85, mult: 1.3,
+    c: [{n:1, name:'Prime', max:3.20}, {n:4, name:'Perf', max:2.80}, {n:3, name:'Eff', max:2.00}] },
+  { id: 'gen3', name: 'Snapdragon 8 Gen 3', short: 'SD 8<br>Gen 3', nm: '4nm', cost: 400, eff: 0.78, mult: 1.7,
+    c: [{n:1, name:'Prime', max:3.30}, {n:5, name:'Perf', max:3.15}, {n:2, name:'Eff', max:2.27}] },
+  { id: 'elite', name: 'Snapdragon 8 Elite', short: 'SD 8<br>Elite', nm: '3nm', cost: 950, eff: 0.65, mult: 2.4,
+    c: [{n:2, name:'Oryon P', max:4.32}, {n:6, name:'Oryon E', max:3.53}, {n:0, name:'-', max:0}] },
+  { id: 'gen5', name: 'Snapdragon 8 Elite Gen 5', short: '8 Elite<br>Gen 5', nm: '3nm', cost: 2000, eff: 0.58, mult: 3.2,
+    c: [{n:2, name:'Oryon v3', max:4.61}, {n:6, name:'Perf v3', max:3.63}, {n:0, name:'-', max:0}] },
+  { id: 'gen6', name: 'Snapdragon 8 Elite Gen 6', short: '8 Elite<br>Gen 6', nm: '2nm', cost: 4200, eff: 0.50, mult: 4.5,
+    c: [{n:2, name:'Oryon v4', max:5.00}, {n:6, name:'Perf v4', max:4.00}, {n:0, name:'-', max:0}] },
+  { id: 'gen6x', name: 'SD 8 Elite Extreme Gen 6', short: '8 Extreme<br>Gen 6', nm: '2nm', cost: 8500, eff: 0.45, mult: 6.5,
+    c: [{n:2, name:'Extreme', max:5.01}, {n:3, name:'Perf+', max:4.03}, {n:3, name:'Perf', max:3.74}] }
+];
+
+const COOLERS = [
+  { id: 'none', name: 'Dissipazione Stock', desc: 'Solo grafite interna base', cost: 0, cool: 1.0, fx: '' },
+  { id: 'fan', name: 'Ventola Magnetica RedMagic', desc: 'Flusso d’aria attivo sul retro (-25% calore)', cost: 120, cool: 1.45, fx: 'fan' },
+  { id: 'peltier', name: 'Cella di Peltier Cryo', desc: 'Raffreddamento termoelettrico (-45% calore)', cost: 450, cool: 2.0, fx: 'peltier' },
+  { id: 'vapor', name: 'Camera di Vapore + Ventola', desc: 'Dissipazione gaming avanzata (-60% calore)', cost: 1100, cool: 2.6, fx: 'fan' },
+  { id: 'aio', name: 'Dissipatore AIO Liquido PC', desc: 'Radiatore esterno a liquido (-80% calore)', cost: 2800, cool: 3.6, fx: 'liquid' }
+];
+
+const UPGRADES = [
+  { id: 'lm', name: 'Pasta al Metallo Liquido (HW)', desc: 'Trasferimento termico SoC -> Telaio +35%', cost: 220 },
+  { id: 'bat', name: 'Batteria Rinforzata 6500mAh (HW)', desc: 'Riduce il rigonfiamento del 50%', cost: 350 },
+  { id: 'uv', name: 'Curva Undervolt AI (SW)', desc: '-20% Watt consumati a parità di GHz', cost: 500 },
+  { id: 'kernel', name: 'Kernel Custom Sbloccato (SW)', desc: 'Ritarda il thermal throttling fino a 92°C', cost: 900 }
+];
+
+let state = {
+  credits: 0,
+  cpu: 'gen1', ownedCpus: ['gen1'],
+  cooler: 'none', ownedCoolers: ['none'],
+  ownedUpgrades: [],
+  socTemp: 38, batTemp: 34, frameTemp: 31, swell: 0,
+  oc: false, currentTab: 'cpus'
+};
+
+const slider = document.getElementById('loadSlider');
+slider.addEventListener('input', () => {
+  document.getElementById('loadVal').textContent = slider.value + '%';
+});
+
+function setOC(active) {
+  state.oc = active;
+  document.getElementById('ocBtn').classList.toggle('active', active);
+}
+
+function rmaReset() {
+  state.socTemp = 34; state.batTemp = 31; state.frameTemp = 29; state.swell = 0;
+  setOC(false);
+}
+
+function toggleShop(open) {
+  document.getElementById('shopModal').style.display = open ? 'flex' : 'none';
+  if (open) renderShop();
+}
+
+function switchTab(tab, el) {
+  state.currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderShop();
+}
+
+function renderShop() {
+  const list = document.getElementById('shopList');
+  list.innerHTML = '';
+
+  if (state.currentTab === 'cpus') {
+    CPUS.forEach(item => {
+      const owned = state.ownedCpus.includes(item.id);
+      const eq = state.cpu === item.id;
+      const totMax = item.c.reduce((s, cl) => s + cl.n * cl.max, 0).toFixed(2);
+      list.innerHTML += `
+        <div class="shop-item">
+          <div class="item-info">
+            <h4>${item.name} (${item.nm})</h4>
+            <p>Max ${totMax} GHz • Moltiplicatore CR x${item.mult}</p>
+          </div>
+          <button class="buy-btn ${eq ? 'equipped' : ''}"
+            ${!owned && state.credits < item.cost ? 'disabled' : ''}
+            onclick="buyCpu('${item.id}')">
+            ${eq ? 'Montato' : owned ? 'Monta' : item.cost + ' CR'}
+          </button>
+        </div>`;
+    });
+  } else if (state.currentTab === 'coolers') {
+    COOLERS.forEach(item => {
+      const owned = state.ownedCoolers.includes(item.id);
+      const eq = state.cooler === item.id;
+      list.innerHTML += `
+        <div class="shop-item">
+          <div class="item-info">
+            <h4>${item.name}</h4>
+            <p>${item.desc}</p>
+          </div>
+          <button class="buy-btn ${eq ? 'equipped' : ''}"
+            ${!owned && state.credits < item.cost ? 'disabled' : ''}
+            onclick="buyCooler('${item.id}')">
+            ${eq ? 'Attivo' : owned ? 'Attiva' : item.cost + ' CR'}
+          </button>
+        </div>`;
+    });
+  } else {
+    UPGRADES.forEach(item => {
+      const owned = state.ownedUpgrades.includes(item.id);
+      list.innerHTML += `
+        <div class="shop-item">
+          <div class="item-info">
+            <h4>${item.name}</h4>
+            <p>${item.desc}</p>
+          </div>
+          <button class="buy-btn ${owned ? 'equipped' : ''}"
+            ${owned || state.credits < item.cost ? 'disabled' : ''}
+            onclick="buyUpgrade('${item.id}')">
+            ${owned ? 'Installato' : item.cost + ' CR'}
+          </button>
+        </div>`;
+    });
+  }
+}
+
+function buyCpu(id) {
+  const item = CPUS.find(x => x.id === id);
+  if (!state.ownedCpus.includes(id)) {
+    if (state.credits < item.cost) return;
+    state.credits -= item.cost;
+    state.ownedCpus.push(id);
+  }
+  state.cpu = id;
+  document.getElementById('activeCpuName').textContent = item.name;
+  document.getElementById('sliderLabel').textContent = item.name + ' voltage load';
+  document.getElementById('socShort').innerHTML = item.short;
+  document.getElementById('socNm').textContent = item.nm;
+  renderShop();
+}
+
+function buyCooler(id) {
+  const item = COOLERS.find(x => x.id === id);
+  if (!state.ownedCoolers.includes(id)) {
+    if (state.credits < item.cost) return;
+    state.credits -= item.cost;
+    state.ownedCoolers.push(id);
+  }
+  state.cooler = id;
+  document.getElementById('fxFan').style.display = item.fx === 'fan' ? 'block' : 'none';
+  document.getElementById('fxPeltier').style.display = item.fx === 'peltier' ? 'block' : 'none';
+  document.getElementById('fxLiquid').style.display = item.fx === 'liquid' ? 'block' : 'none';
+  renderShop();
+}
+
+function buyUpgrade(id) {
+  const item = UPGRADES.find(x => x.id === id);
+  if (state.ownedUpgrades.includes(id) || state.credits < item.cost) return;
+  state.credits -= item.cost;
+  state.ownedUpgrades.push(id);
+  if (id === 'bat') document.getElementById('batCapText').textContent = '6500 mAh';
+  renderShop();
+}
+
+// Main Simulation Loop
+setInterval(() => {
+  const cpu = CPUS.find(x => x.id === state.cpu);
+  const cooler = COOLERS.find(x => x.id === state.cooler);
+  const load = parseInt(slider.value) / 100;
+  const hasLM = state.ownedUpgrades.includes('lm');
+  const hasBat = state.ownedUpgrades.includes('bat');
+  const hasUV = state.ownedUpgrades.includes('uv');
+  const hasKernel = state.ownedUpgrades.includes('kernel');
+
+  // Thermal throttling threshold
+  const throttleLimit = hasKernel ? 92 : 78;
+  let throttleFactor = 1.0;
+  if (state.socTemp > throttleLimit) {
+    throttleFactor = Math.max(0.45, 1 - (state.socTemp - throttleLimit) * 0.025);
+  }
+
+  // Frequency calculation
+  const ocBoost = state.oc ? 1.18 : 1.0;
+  const scale = (0.35 + load * 0.65) * ocBoost * throttleFactor;
+
+  let totalGhz = 0;
+  cpu.c.forEach((cl, idx) => {
+    const freq = cl.max * scale;
+    totalGhz += freq * cl.n;
+    const lbl = document.getElementById(`c${idx+1}Label`);
+    const val = document.getElementById(`c${idx+1}Val`);
+    if (cl.n > 0) {
+      lbl.textContent = `${cl.n}x ${cl.name}`;
+      val.textContent = freq.toFixed(2) + ' GHz';
+    } else {
+      lbl.textContent = 'Cluster 3';
+      val.textContent = 'N/A';
+    }
+  });
+
+  // Watts
+  let watts = (1.8 + Math.pow(load, 1.5) * 11.5 * cpu.eff) * (state.oc ? 1.55 : 1.0);
+  if (hasUV) watts *= 0.80;
+
+  // Temperatures
+  const ambient = 26;
+  const transfer = hasLM ? 0.14 : 0.09;
+  const targetSoc = ambient + (watts * 5.8) / cooler.cool;
+  state.socTemp += (targetSoc - state.socTemp) * 0.08;
+
+  const targetFrame = ambient + (state.socTemp - ambient) * 0.65;
+  state.frameTemp += (targetFrame - state.frameTemp) * transfer;
+
+  const targetBat = ambient + (watts * 3.4) / (cooler.cool * 0.85);
+  state.batTemp += (targetBat - state.batTemp) * 0.05;
+
+  // Battery Swell
+  if (state.batTemp > 52) {
+    const swellRate = (state.batTemp - 52) * 0.045 * (hasBat ? 0.5 : 1.0);
+    state.swell = Math.min(100, state.swell + swellRate);
+  } else if (state.swell > 0 && state.batTemp < 40) {
+    state.swell = Math.max(0, state.swell - 0.05);
+  }
+
+  // Credits generation
+  const earned = (totalGhz * 0.12 * cpu.mult) * (state.oc ? 1.5 : 1.0);
+  state.credits += earned;
+
+  // Update UI
+  document.getElementById('creditsDisplay').textContent = Math.floor(state.credits) + ' CR';
+  document.getElementById('socTemp').textContent = state.socTemp.toFixed(1) + ' °C';
+  document.getElementById('batTemp').textContent = state.batTemp.toFixed(1) + ' °C';
+  document.getElementById('frameTemp').textContent = state.frameTemp.toFixed(1) + ' °C';
+  document.getElementById('wattVal').textContent = watts.toFixed(1) + ' W';
+  document.getElementById('totalGhz').textContent = totalGhz.toFixed(2) + ' GHz Totali';
+  document.getElementById('swellText').textContent = 'Swell ' + Math.round(state.swell) + '%';
+
+  // Color & Visual Effects
+  const socEl = document.getElementById('socVisual');
+  const nmColor = cpu.nm === '2nm' ? '#a855f7' : cpu.nm === '3nm' ? '#38bdf8' : '#eab308';
+  if (state.socTemp > 85) {
+    socEl.style.borderColor = '#ef4444';
+    socEl.style.boxShadow = '0 0 18px #ef4444';
+  } else if (state.socTemp > 65) {
+    socEl.style.borderColor = '#f59e0b';
+    socEl.style.boxShadow = '0 0 12px #f59e0b';
+  } else {
+    socEl.style.borderColor = nmColor;
+    socEl.style.boxShadow = `0 0 10px ${nmColor}`;
+  }
+
+  const batEl = document.getElementById('batteryVisual');
+  const scaleSwell = 1 + (state.swell / 100) * 0.24;
+  batEl.style.transform = `scale(${scaleSwell})`;
+  batEl.style.boxShadow = state.swell > 25 ? `0 0 ${state.swell * 0.35}px #ef4444` : 'none';
+
+  document.getElementById('fxSmoke').style.opacity = state.swell > 45 ? '1' : '0';
+  document.getElementById('warnBanner').style.display = (throttleFactor < 0.98 || state.swell > 35) ? 'block' : 'none';
+}, 200);
+</script>
+</body>
+</html>
